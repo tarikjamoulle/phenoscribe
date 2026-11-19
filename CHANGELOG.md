@@ -4,6 +4,12 @@ All notable changes to Phenoscribe are in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The search index build pads each batch to its longest text, reducing first-run setup time.
+
 ## [0.1.0] - 2026-11-18
 
 First public release.
