@@ -5,6 +5,8 @@ import shutil
 import time
 from pathlib import Path
 
+from phenoscribe.model_cache import download_snapshot
+
 logger = logging.getLogger(__name__)
 
 AUDIO_EXTENSIONS = {".wav", ".mp3", ".m4a", ".ogg", ".flac"}
@@ -70,7 +72,13 @@ def download_speech_model(
         return snapshot_download(repo, local_files_only=local_files_only)
     from faster_whisper import download_model  # slow to import: only setup needs it
 
-    return download_model(model_name, local_files_only=local_files_only)
+    folder = download_snapshot(download_model, model_name, local_files_only=local_files_only)
+    if local_files_only:
+        # The Hub can return a partial snapshot after an interrupted download.
+        for filename in ("config.json", "model.bin"):
+            if not (Path(folder) / filename).is_file():
+                raise FileNotFoundError(Path(folder) / filename)
+    return folder
 
 
 def read_docx(path) -> str:
