@@ -10,6 +10,9 @@ one time. A slow laptop takes longer.
   newer). An Intel Mac does not work: the app needs packages that do not exist for it.
   To check a Mac, open the Apple menu → **About This Mac**: the **Chip** line names M1, M2…
 - About 12 GB of free disk space.
+- On Windows, install or update the [Microsoft Visual C++ x64 Redistributable](https://aka.ms/vc14/vc_redist.x64.exe).
+  The search index uses ONNX Runtime. An older C++ runtime can cause a DLL initialization error
+  during setup even when the Python package is installed.
 - An internet connection.
 - An API key from OpenAI or Anthropic. The AI step uses it, at about $0.01 for each recording.
   See [Get an API key](#get-an-api-key).

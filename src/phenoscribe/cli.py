@@ -281,6 +281,16 @@ def _cmd_setup(args):
     embedding = config.hpo_index.embedding_model
     speech = config.transcription
 
+    if sys.platform == "win32" and embedding == "default":
+        try:
+            import onnxruntime  # noqa: F401 - load the native DLL before building the index
+        except ImportError as exc:
+            _fail(
+                f"ONNX Runtime could not load: {exc}\n"
+                "Install or repair the Microsoft Visual C++ x64 Redistributable "
+                "(https://aka.ms/vc14/vc_redist.x64.exe), then start Phenoscribe again."
+            )
+
     _setup_part(
         "HPO ontology",
         lambda: hpo_index.obo_ready(obo, release),
