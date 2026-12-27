@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
+from phenoscribe.model_cache import download_snapshot
 from phenoscribe.text import TIMESTAMP_PATTERN, TITLE_WORDS
 
 logger = logging.getLogger(__name__)
@@ -303,10 +304,10 @@ def download_model(model: str = DEFAULT_MODEL, local_files_only: bool = False) -
 
     if model == DEDUCE:
         return ""
-    folder = snapshot_download(model, local_files_only=local_files_only)
+    folder = download_snapshot(snapshot_download, model, local_files_only=local_files_only)
     if "gliner" in model.lower():
         base = json.loads((Path(folder) / "gliner_config.json").read_text())["model_name"]
-        snapshot_download(base, local_files_only=local_files_only,
+        download_snapshot(snapshot_download, base, local_files_only=local_files_only,
                           allow_patterns=["*.json", "*.model", "*.txt"])
     return folder
 

@@ -1,6 +1,7 @@
 """Tests for `phenoscribe setup`: each part downloads once, then is skipped."""
 
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 from conftest import MINI_OBO
@@ -10,6 +11,31 @@ from phenoscribe.cli import main
 from phenoscribe.config import Config
 from phenoscribe.hpo_index import DEFAULT_HPO_RELEASE as RELEASE
 from phenoscribe.hpo_index import index_ready, obo_ready, obo_url, seed_pinned_index
+from phenoscribe.model_cache import download_snapshot
+
+
+def test_hub_retries_windows_symlink_probe_race():
+    denied = OSError("symlink privilege not held")
+    denied.winerror = 1314
+    download = Mock(side_effect=[denied, "snapshot"])
+    assert download_snapshot(download, "model") == "snapshot"
+    assert download.call_count == 2
+
+
+def test_hub_preserves_other_errors():
+    download = Mock(side_effect=FileNotFoundError("missing model"))
+    with pytest.raises(FileNotFoundError):
+        download_snapshot(download, "model")
+    download.assert_called_once_with("model")
+
+
+def test_partial_whisper_snapshot_is_not_ready(tmp_path, monkeypatch):
+    import faster_whisper
+
+    monkeypatch.setattr(faster_whisper, "download_model", lambda *a, **kw: str(tmp_path))
+    (tmp_path / "model.bin").touch()
+    with pytest.raises(FileNotFoundError, match=r"config\.json"):
+        transcribe.download_speech_model("faster-whisper", "large-v3", local_files_only=True)
 
 
 def _write_config(tmp_path):

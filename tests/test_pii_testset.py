@@ -17,7 +17,7 @@ def _checksums() -> dict[str, str]:
 
 def test_each_file_has_its_frozen_checksum():
     frozen = _checksums()
-    files = sorted(str(p.relative_to(ROOT)) for p in ROOT.glob("*/*") if p.suffix in (".txt", ".json"))
+    files = sorted(p.relative_to(ROOT).as_posix() for p in ROOT.glob("*/*") if p.suffix in (".txt", ".json"))
     assert files == sorted(frozen)
     for name in files:
         assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == frozen[name], name

@@ -149,6 +149,7 @@ class Review:
     # sheet. A review file without a language is French.
     language: str = ""
     models: list[str] = field(default_factory=list)
+    clinical_audio: str = ""
 
     @classmethod
     def from_spans(cls, source: str, patient_id: str, raw_text: str, spans: list[Span],

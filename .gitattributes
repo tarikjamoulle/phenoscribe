@@ -1,5 +1,8 @@
 *.bat text eol=crlf
 *.command text eol=lf
+# CHECKSUMS covers the exact bytes of these fixtures, including newlines.
+/tests/fixtures/pii/*/*.txt text eol=lf
+/tests/fixtures/pii/*/*.json text eol=lf
 
 # The release ZIP (git archive) holds what a user needs to install and run the app.
 /tests export-ignore

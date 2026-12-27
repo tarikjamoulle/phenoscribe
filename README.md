@@ -110,7 +110,7 @@ No model was trained for Phenoscribe. No model has a test on Belgian interview t
 
 - An **API key** from OpenAI or Anthropic. About $0.01 per recording.
 - **About 12 GB free disk space** (the Whisper speech model, 3 GB, and the privacy models, 2.1 GB).
-- Windows x64, Linux, or an Apple Silicon Mac. `uv.lock` has no torch wheel for Intel Macs. The Windows start file is not tested on Windows yet.
+- Windows x64 with the Visual C++ runtime listed in [INSTALL.md](INSTALL.md), Linux, or an Apple Silicon Mac. `uv.lock` has no torch wheel for Intel Macs.
 - For the CLI: `uv`. It installs Python 3.12 (`.python-version`) and the exact versions in `uv.lock`.
 
 ### Web app (start file, recommended)
