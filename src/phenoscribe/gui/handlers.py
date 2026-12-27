@@ -13,6 +13,7 @@ import anthropic
 import gradio as gr
 import openai
 
+from phenoscribe import clinical
 from phenoscribe.batch import (
     FilePlan,
     approve_clear_files,
@@ -43,6 +44,7 @@ from phenoscribe.gui.views import (
     working_html,
 )
 from phenoscribe.llm import API_KEY_ENV, use_api_key
+from phenoscribe.naming import batch_patient_id
 from phenoscribe.pipeline import write_clean_files
 from phenoscribe.review import (
     APPROVED,
@@ -63,6 +65,7 @@ from phenoscribe.review import (
     set_removed,
     warning_signs,
 )
+from phenoscribe.transcribe import AUDIO_EXTENSIONS
 
 logger = logging.getLogger(__name__)
 
@@ -204,7 +207,7 @@ def keep_types_for(remove: list[str]) -> list[str]:
     return [t for t in OPTIONAL_TYPES if t not in (remove or [])]
 
 
-def prepare_run(files, language, remove, retranscribe, progress=gr.Progress()):  # noqa: B008 - Gradio's progress API
+def prepare_run(files, language, remove, retranscribe, retain_audio=False, progress=gr.Progress()):  # noqa: B008 - Gradio's progress API
     """Stage 1: transcribe and find the personal details. Then show the review."""
     config = load_config(CONFIG_PATH)
     config.transcription.language = language
@@ -214,6 +217,19 @@ def prepare_run(files, language, remove, retranscribe, progress=gr.Progress()): 
         retranscribe=frozenset(retranscribe or []),
         keep_types=keep_types_for(remove),
     )
+    recordings = {batch_patient_id(Path(f).name, config.patient.id_prefix): f for f in files
+                  if retain_audio and Path(f).suffix.lower() in AUDIO_EXTENSIONS}
+    for result in results:
+        if result.review:
+            source = recordings.get(result.patient_id)
+            result.review.clinical_audio = ""
+            if source:
+                try:
+                    result.review.clinical_audio = clinical.copy_audio(OUTPUT_DIR / "clinical", source)
+                except (OSError, ValueError):
+                    logger.exception("Could not retain audio for %s", result.patient_id)
+                    gr.Warning("Could not save this recording. Attach the audio in Clinical review.")
+            save_review(result.review, OUTPUT_DIR)
     approve_clear_files([r.review for r in results if r.review], OUTPUT_DIR)
     queue = [r.patient_id for r in results if r.review]
     failed = [[r.filename, plain_error(r.error)] for r in results if r.error]
@@ -397,6 +413,8 @@ def code_run(queue, provider, api_key, progress=gr.Progress()):  # noqa: B008 - 
             approved, config, OUTPUT_DIR,
             on_progress=lambda fraction, message: progress(fraction, desc=message),
         )
+    if batch.excel_path:
+        clinical.archive_batch(batch, config, OUTPUT_DIR / "clinical")
     findings = coded_findings(batch)
     if batch.excel_path:
         saved = (f"Saved in {OUTPUT_DIR} as {batch.excel_path.name}, with a \"Personal details\" sheet. "

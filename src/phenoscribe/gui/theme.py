@@ -150,3 +150,8 @@ footer { display: none !important; }
 .ps-text { max-height: 420px; overflow-y: auto; }
 .dark .ps-tile b.warn { color: #E9C98B; }
 """
+
+CSS += """
+.clinical-link {display:inline-flex; padding:10px 18px; border-radius:8px; background:#174e48; color:white!important; font-weight:600; text-decoration:none!important}
+.clinical-link:hover {background:#21685f}
+"""

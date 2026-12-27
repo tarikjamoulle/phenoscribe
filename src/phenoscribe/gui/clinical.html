@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinical review · PhenoScribe</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#173732;background:#f3f5f2;font:15px/1.5 "Segoe UI",sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}button,select,.button,input,textarea{border:1px solid #cbd8d3;background:white;border-radius:8px;padding:9px 13px}
+button,.button,select{cursor:pointer}button:hover,.button:hover{background:#edf5f2}button:disabled{opacity:.5;cursor:default}
+.primary{background:#185c53;border-color:#185c53;color:white;font-weight:600}.primary:hover{background:#104840}
+a{color:#185c53;text-decoration:none;font-weight:600}header,.row,.between{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.between,header{justify-content:space-between}header{padding:16px 3vw;background:#fff;border-bottom:1px solid #dde4de}
+.brand{font-family:Georgia,serif;font-size:23px;letter-spacing:-.7px}main{max-width:1640px;margin:auto;padding:24px 3vw}
+h1,h2,h3,p{margin:0}h1{font:normal 32px Georgia,serif;letter-spacing:-1px}h2{font-size:17px}h3,.over{font-size:12px;text-transform:uppercase;letter-spacing:1.15px;color:#527168;font-weight:650}
+small,.muted{color:#546e67;font-size:13px}#board{display:grid;grid-template-columns:minmax(210px,23fr) minmax(305px,43fr) minmax(282px,34fr);gap:16px;margin-top:22px;align-items:start}
+section{min-width:0;background:white;border:1px solid #dce5df;border-radius:14px;overflow:hidden}
+.pad{padding:19px}.line{border-bottom:1px solid #e4e9e5}.stack>*+*{margin-top:13px}
+#findings{max-height:62vh;overflow:auto}.finding,.option,.segment{display:block;width:100%;border:0;border-radius:0;text-align:left;background:transparent}
+.finding{padding:16px 18px;border-bottom:1px solid #edf0ec;overflow-wrap:anywhere}
+.finding strong,.finding small,.option small{display:block}.finding[aria-current=true]{background:#e8f4ef;box-shadow:inset 4px 0 #1b675d}
+.badge{font-size:12px;background:#eef2f0;padding:3px 8px;border-radius:5px;display:inline-block;margin-top:8px;color:#526960}
+.accept,.correct{color:#165b46;background:#dff3ea}.reject{color:#973d35;background:#fbe8e4}
+#transcript{max-height:56vh;overflow:auto;padding:8px 0 24px;scrollbar-gutter:stable}
+.segment{display:flex;gap:12px;padding:12px 16px;align-items:baseline;color:#29463f;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+.segment time,.mono{font:13px Consolas,monospace;color:#216b60;flex-shrink:0}.segment.current{background:#e3f1ee;box-shadow:inset 3px 0 #317b70}
+mark{background:#ffe5a0;color:#443714;border-radius:3px;padding:1px 0}#evidence button{padding:5px 9px;font-size:13px}
+audio,textarea,input[type=search],#filter{width:100%}textarea{resize:vertical;min-height:62px}#searchResults{max-height:200px;overflow:auto}
+.option{padding:8px 10px;border-bottom:1px solid #e6ece9}.option:focus,.option:hover{background:#edf6f2}
+#original{padding:12px 14px;background:#f4f7f5;border-radius:8px;overflow-wrap:anywhere}
+#quote{font:19px/1.45 Georgia,serif;overflow-wrap:anywhere}#events{max-height:245px;overflow:auto}
+.event{padding:13px 0;border-bottom:1px solid #e5e9e6;overflow-wrap:anywhere;font-size:14px}
+#notice{font-size:14px;color:#17594b;margin-top:10px}#notice.error{color:#9e342b}
+#empty{padding:64px 32px;margin-top:24px;text-align:center}#empty p{margin:12px auto 24px;max-width:450px}
+[hidden]{display:none!important}.danger{color:#9a413b}.actions button{flex:1}
+progress{accent-color:#216b60;width:100%;height:7px;display:block}#cases{max-width:100%}
+@media(max-width:980px){#board{grid-template-columns:1fr 1fr}#queue{grid-column:1/-1}#findings{display:flex;max-height:190px}.finding{min-width:200px;max-width:250px}#filter{width:auto}}
+@media(max-width:690px){#board{display:block}section{margin-bottom:14px}#transcript{max-height:42vh}}
+</style></head>
+<body>
+<header><a class="brand" href="/">PhenoScribe</a><a href="/">← Back to interviews</a></header>
+<main>
+<div class="between"><h1>Clinical review</h1><div class="row"><select id="cases" aria-label="Interview"></select><button class="primary" id="export" disabled>Export reviewed Excel</button></div></div>
+<div id="notice" role="status" aria-live="polite"></div>
+<section id="empty" hidden><h2>No coded interviews yet</h2><p>Run “Find HPO codes” on an approved interview to see its findings here. Earlier Excel files can be kept as the original record.</p><a href="/">Open interviews →</a></section>
+<div id="board" hidden>
+<section id="queue"><div class="pad stack line">
+<div class="between"><h2>Findings</h2><small id="count"></small></div><progress id="progress"></progress>
+<select id="filter" aria-label="Filter findings"><option value="all">All findings</option><option value="pending">Awaiting decision</option><option value="flag">Flagged by model</option><option value="changed">Corrected or rejected</option></select>
+</div><div id="findings"></div></section>
+<section>
+<div class="pad line stack"><div class="between"><h2>Transcript</h2><label class="button" for="attach">Attach audio<input id="attach" type="file" accept="audio/*" hidden></label></div>
+<audio id="audio" controls preload="metadata" hidden></audio>
+<div id="audioHint" class="muted"></div><div class="row" id="evidence"></div></div>
+<div id="transcript"></div>
+</section>
+<section>
+<div class="pad stack line">
+<div class="between"><h2>Review finding</h2><button id="next">Next pending →</button></div>
+<div id="quote"></div><div id="original"></div><div id="chosen"></div>
+<label for="search" class="over">Replace HPO code</label>
+<input id="search" type="search" placeholder="Search term, synonym or HP:…" autocomplete="off">
+<div id="searchResults"></div>
+<textarea id="note" placeholder="Reason for this decision (optional)" aria-label="Decision note" maxlength="1000"></textarea>
+<div class="row actions"><button class="primary" id="accept">Accept</button><button id="correct" disabled>Correct</button><button class="danger" id="reject">Reject</button></div>
+<button id="reopen" hidden>Reopen finding</button>
+</div>
+<div class="pad"><div class="between"><h2>Correction history</h2><small>Saved locally</small></div><div id="events"></div></div>
+</section></div></main>
+<script>
+const $ = id => document.getElementById(id);
+const audio = $('audio');
+const labels = {accept:'Accepted',correct:'Corrected',reject:'Rejected',reopen:'Reopened'};
+let data, index=0, selected=null, fileURL, requestNumber=0, audioPosition=null, currentLine, busy=false;
+let segments=[], searchTimer, searchNumber=0;
+function element(tag,text,cls=''){
+  const node=document.createElement(tag);
+  node.textContent=text;
+  node.className=cls;
+  return node;
+}
+function notice(text,error=false){
+  $('notice').textContent=text;
+  $('notice').className=error?'error':'';
+}
+async function api(path,body){
+  const options=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-PhenoScribe':'review'},body:JSON.stringify(body)};
+  const response=await fetch('/clinical/'+path,options);
+  if(!response.ok){
+    const detail=await response.json().catch(()=>({}));
+    throw new Error(typeof detail.detail==='string'?detail.detail:'Could not complete the request. Please retry.');
+  }
+  return response.json();
+}
+const pending=f=>!f.decision || f.decision.action==='reopen';
+const stamp=t=>new Date(t).toLocaleString();
+const clock=t=>[Math.floor(t/3600),Math.floor(t/60)%60,t%60].slice(t>=3600?0:1).map(n=>String(n).padStart(2,'0')).join(':');
+function visible(f){
+  switch($('filter').value){
+    case 'pending': return pending(f);
+    case 'flag': return f.needs_review;
+    case 'changed': return ['correct','reject'].includes(f.decision?.action);
+    default: return true;
+  }
+}
+function drawList(){
+  const list=$('findings');
+  list.replaceChildren();
+  const total=data.findings.length, done=data.findings.filter(f=>!pending(f)).length;
+  $('progress').max=total;
+  $('progress').value=done;
+  $('count').textContent=done+' of '+total;
+  $('export').disabled=done!==total || busy;
+  $('next').disabled=done===total;
+  data.findings.forEach((f,i)=>{
+    if(!visible(f))return;
+    const b=element('button','','finding');
+    b.setAttribute('aria-current',String(i===index));
+    const action=f.decision?.action;
+    const term=f.decision?.term || f.hpo_term || f.clinical_term;
+    b.append(element('strong',term),element('small',(f.decision?.code || f.hpo_id || 'Uncoded')+' · '+(f.negated?'Absent':'Present')),
+      element('span',pending(f)?(f.needs_review?'Flagged · Pending':'Pending'):labels[action],'badge '+(action||'')));
+    b.onclick=()=>choose(i);
+    list.append(b);
+  });
+  if(!list.children.length)list.append(element('p','No matching findings.','pad muted'));
+}
+function seek(seconds,play){
+  if(seconds==null || audio.hidden)return;
+  audioPosition=seconds;
+  if(audio.readyState){
+    audio.currentTime=seconds;
+    audioPosition=null;
+    if(play)audio.play().catch(()=>notice('Use the play control to start playback.'));
+  }
+}
+audio.onloadedmetadata=()=>{if(audioPosition!==null)seek(audioPosition,false)};
+audio.ontimeupdate=()=>{
+  const line=segments.findLast(s=>s.time!==null && s.time<=audio.currentTime);
+  if(currentLine===line)return;
+  currentLine?.node.classList.remove('current');
+  currentLine=line;
+  if(line){
+    line.node.classList.add('current');
+    if(!audio.paused)line.node.scrollIntoView({block:'nearest'});
+  }
+};
+function transcript(f){
+  const text=Array.from(data.text);
+  const stamps=data.stamps.map(pair=>[...pair]);
+  if(!stamps.length || stamps[0][0]>0)stamps.unshift([0,null]);
+  const box=$('transcript');
+  box.replaceChildren();
+  currentLine=null;
+  segments=[];
+  const links=$('evidence');
+  links.replaceChildren();
+  stamps.forEach(([start,time],i)=>{
+    const end=stamps[i+1]?.[0]??text.length;
+    const node=element(time===null?'div':'button','','segment');
+    const words=element('span','');
+    if(time!==null){
+      node.append(element('time',clock(time)));
+      node.onclick=()=>seek(time,true);
+    }
+    const prefix=text.slice(start,Math.min(end,start+23)).join('').match(/^(?:[\[(]\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d+)?[\])]|\d{1,2}:\d{2}:\d{2}(?:[.,]\d+)?)\s*/);
+    let cursor=start+(time!==null && prefix?prefix[0].length:0);
+    for(const [a,b,how] of f.evidence){
+      if(a>=end || b<=cursor)continue;
+      const left=Math.max(a,cursor),right=Math.min(b,end);
+      words.append(text.slice(cursor,left).join(''));
+      const mark=element('mark',text.slice(left,right).join(''));
+      words.append(mark);
+      cursor=right;
+      if(a>=start){
+        const label=time===null?'Quote '+(links.children.length+1):clock(time);
+        const link=element('button',(how==='approximate'?'≈ ':'')+label);
+        link.onclick=()=>{mark.scrollIntoView({block:'center'});seek(time,true)};
+        links.append(link);
+      }
+    }
+    words.append(text.slice(cursor,end).join(''));
+    node.append(words);
+    box.append(node);
+    segments.push({node,time});
+  });
+  if(!links.children.length)links.append(element('small','Quote could not be located. Check the transcript manually.'));
+  const first=box.querySelector('mark');
+  if(first){
+    const seg=segments.find(s=>s.node.contains(first));
+    box.scrollTop=first.getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight/3;
+    seek(seg.time,false);
+  }
+  audio.ontimeupdate();
+}
+function choose(i){
+  if(busy)return;
+  audio.pause();
+  index=i;
+  selected=null;
+  searchNumber++;
+  clearTimeout(searchTimer);
+  $('search').value=$('note').value='';
+  $('searchResults').replaceChildren();
+  const f=data.findings[i];
+  $('quote').textContent=f.patient_verbatim || f.clinical_term;
+  $('original').replaceChildren(element('h3','Original suggestion'),element('strong',f.hpo_term || 'No match'),
+    element('div',(f.hpo_id||'Uncoded')+' · '+(f.negated?'Absent':'Present'),'mono'));
+  $('chosen').textContent=pending(f)?'Awaiting decision':labels[f.decision.action]+' '+f.decision.code+' '+f.decision.term;
+  $('accept').disabled=!f.hpo_id;
+  $('correct').disabled=true;
+  $('reopen').hidden=pending(f);
+  const events=$('events');
+  events.replaceChildren();
+  for(const event of data.history.filter(e=>e.finding===i).reverse()){
+    const item=element('div','','event');
+    item.append(element('strong',labels[event.action]+' '+event.code+' '+event.term),element('div',event.note),element('small',stamp(event.created)));
+    events.append(item);
+  }
+  if(!events.children.length)events.append(element('small','Decisions for this finding will appear here.'));
+  drawList();
+  transcript(f);
+}
+function advance(){
+  const next=data.findings.map((_,n)=>(index+n+1)%data.findings.length).find(i=>pending(data.findings[i]));
+  if(next!==undefined){
+    if(!visible(data.findings[next]))$('filter').value='all';
+    choose(next);
+    $('findings').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
+  }
+}
+$('filter').onchange=()=>{
+  const first=data.findings.findIndex(visible);
+  if(first>=0 && !visible(data.findings[index]))choose(first);
+  else drawList();
+};
+$('next').onclick=advance;
+$('search').oninput=()=>{
+  selected=null;
+  $('correct').disabled=true;
+  const n=++searchNumber, query=$('search').value.trim(), list=$('searchResults');
+  list.replaceChildren();
+  clearTimeout(searchTimer);
+  if(query.length<2)return;
+  list.textContent='Searching local HPO…';
+  searchTimer=setTimeout(async()=>{
+    try{
+      const terms=await api('terms?q='+encodeURIComponent(query));
+      if(n!==searchNumber)return;
+      list.replaceChildren();
+      for(const [code,term] of terms){
+        const option=element('button',term,'option');
+        option.append(element('small',code));
+        option.onclick=()=>{
+          selected=code;
+          $('search').value=code+' · '+term;
+          $('correct').disabled=code===data.findings[index].hpo_id;
+          list.replaceChildren();
+        };
+        list.append(option);
+      }
+      if(!terms.length)list.textContent='No active term found.';
+    }catch(error){if(n===searchNumber)list.textContent=error.message}
+  },200);
+};
+function lock(value){
+  busy=value;
+  $('board').inert=value;
+  $('cases').disabled=value;
+  $('export').disabled=value || !data || data.findings.some(pending);
+}
+async function save(action){
+  if(busy)return;
+  lock(true);
+  try{
+    data=await api('cases/'+data.id,{revision:data.revision,index,action,code:selected||'',note:$('note').value});
+    lock(false);
+    choose(index);
+    notice('Decision saved locally.');
+  }catch(error){notice(error.message,true)}
+  finally{lock(false)}
+}
+for(const action of Object.keys(labels))$(action).onclick=()=>save(action);
+$('export').onclick=async()=>{
+  lock(true);
+  try{
+    const result=await api('cases/'+data.id+'/export?revision='+data.revision,{});
+    notice('Saved '+result.name+' in the results folder.');
+  }catch(error){notice(error.message,true)}
+  finally{lock(false)}
+};
+function setAudio(src){
+  audio.pause();
+  audioPosition=null;
+  audio.removeAttribute('src');
+  audio.hidden=!src;
+  if(src)audio.src=src;
+  audio.load();
+  $('audioHint').textContent=!data.stamps.length?'No timestamps in this transcript. Playback is manual.':
+    src?'Select a timestamp to play. Highlighting follows the recording.':'Attach the matching recording to play timestamped passages.';
+}
+audio.onerror=()=>{$('audioHint').textContent='Audio unavailable. Attach a matching WAV or MP3.'};
+$('attach').onchange=()=>{
+  const file=$('attach').files[0];
+  if(!file)return;
+  if(fileURL)URL.revokeObjectURL(fileURL);
+  fileURL=URL.createObjectURL(file);
+  setAudio(fileURL);
+  transcript(data.findings[index]);
+  $('attach').value='';
+};
+async function openCase(){
+  const n=++requestNumber;
+  $('board').hidden=true;
+  audio.pause();
+  if(fileURL)URL.revokeObjectURL(fileURL);
+  notice('Loading interview…');
+  try{
+    const result=await api('cases/'+$('cases').value);
+    if(n!==requestNumber)return;
+    data=result;
+    $('filter').value='all';
+    $('board').hidden=false;
+    setAudio(data.audio?'/clinical/cases/'+data.id+'/audio':'');
+    choose(Math.max(0,data.findings.findIndex(pending)));
+    notice('');
+  }catch(error){notice(error.message,true)}
+}
+$('cases').onchange=openCase;
+api('cases').then(items=>{
+  for(const item of items)$('cases').add(new Option(item.patient+' · '+stamp(item.created),item.id));
+  if(items.length)openCase();
+  else{
+    $('empty').hidden=false;
+    $('cases').hidden=$('export').hidden=true;
+  }
+}).catch(error=>notice(error.message,true));
+</script></body></html>

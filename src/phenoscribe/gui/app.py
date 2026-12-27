@@ -52,6 +52,7 @@ def build_app() -> gr.Blocks:
             "</path></svg>Recordings stay on this computer</span></div>"
         )
 
+        gr.HTML('<a class="clinical-link" href="/clinical/" target="_self">Clinical review &nbsp; →</a>')
         files = gr.State([])
         fresh = gr.State([])
         findings = gr.State([])  # (patient ID, finding) of each row of the result table
@@ -95,6 +96,8 @@ def build_app() -> gr.Blocks:
                 "A saved transcript of the same audio is reused. A clean Word copy keeps the text "
                 "and loses the layout.</div>"
             )
+            retain_audio = gr.Checkbox(value=False, label="Keep a local recording for clinical review",
+                                       info="Saves a WAV copy with the review. You can also attach audio later.")
             plan = gr.HTML()
             retranscribe = gr.CheckboxGroup(label="Transcribe again", visible=False)
             language = gr.Dropdown(
@@ -167,6 +170,7 @@ def build_app() -> gr.Blocks:
         # results
         with gr.Column(visible=False) as results:
             summary = gr.HTML()
+            gr.HTML('<a class="clinical-link" href="/clinical/" target="_self">Review coded findings &nbsp; →</a>')
             excel = gr.DownloadButton("Download Excel", variant="primary", visible=False)
             status = gr.HTML()
             with gr.Column(elem_classes="ps-card"):
@@ -219,7 +223,7 @@ def build_app() -> gr.Blocks:
             fn=handlers.begin_run, inputs=[files, language], outputs=[start, working, review_panel, results],
         ).then(
             fn=handlers.prepare_run,
-            inputs=[files, language, remove, retranscribe],
+            inputs=[files, language, remove, retranscribe, retain_audio],
             outputs=[working, review_panel, queue, failed, *review_outputs],
             show_progress_on=[working],
         ).then(fn=handlers.selection_view, inputs=view_inputs, outputs=view_outputs)
@@ -277,7 +281,10 @@ def main():
     log_file.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s"))
     logging.getLogger().addHandler(log_file)
 
+    from phenoscribe.gui.clinical_routes import launch_options
+
     build_app().launch(
+        **launch_options(),
         # Only this computer can open the page, unless GRADIO_SERVER_NAME says otherwise.
         server_name=os.environ.get("GRADIO_SERVER_NAME", "127.0.0.1"),
         # None: Gradio reads GRADIO_SERVER_PORT (default 7860) and takes the
